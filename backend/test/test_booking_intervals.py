@@ -67,3 +67,21 @@ def test_concurrent_requests_keep_one_booking(testing_session_local, user_factor
     assert sorted(results) == [200, 409]
     with testing_session_local() as db:
         assert db.scalar(select(func.count()).select_from(models_db.Booking)) == 1
+
+
+def test_extension_conflict_preserves_booking_and_cancel_frees_slot(client, auth_headers_factory, mentor_factory):
+    _, headers = auth_headers_factory()
+    _, mentor = mentor_factory()
+    start = datetime.now(timezone.utc) + timedelta(days=6)
+    def create(offset):
+        return client.post('/api/v1/bookings', headers=headers, json={
+            'mentor_id': mentor.id, 'session_date': (start + timedelta(minutes=offset)).isoformat(),
+            'duration_minutes': 60,
+        })
+    first, second = create(0), create(90)
+    assert first.status_code == second.status_code == 200
+    path = f"/api/v1/bookings/{first.json()['id']}"
+    assert client.put(path, headers=headers, json={'duration_minutes': 120}).status_code == 409
+    assert client.get(path, headers=headers).json()['duration_minutes'] == 60
+    assert client.put(path + '/cancel', headers=headers).json()['status'] == 'cancelled'
+    assert create(0).status_code == 200

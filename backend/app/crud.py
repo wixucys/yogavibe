@@ -669,6 +669,23 @@ class BookingCRUD:
         return int(db.scalar(stmt) or 0)
 
     @staticmethod
+    def check_interval(db, mentor_id, start, minutes, exclude_id=None):
+        start = start.replace(tzinfo=timezone.utc) if start.tzinfo is None else start.astimezone(timezone.utc)
+        end = start + timedelta(minutes=minutes)
+        candidates = db.scalars(select(models.Booking).where(
+            models.Booking.mentor_id == mentor_id,
+            models.Booking.status == "active",
+        ))
+        for existing in candidates:
+            if existing.id == exclude_id:
+                continue
+            other = existing.session_date
+            other = other.replace(tzinfo=timezone.utc) if other.tzinfo is None else other.astimezone(timezone.utc)
+            if start < other + timedelta(minutes=existing.duration_minutes) and other < end:
+                from fastapi import HTTPException
+                raise HTTPException(409, "На выбранное время уже есть запись. Выберите другой интервал")
+
+    @staticmethod
     def create_booking(db: Session, booking_data: schemas.BookingCreate, user_id: int) -> models.Booking:
         mentor = MentorCRUD.get_mentor(db, booking_data.mentor_id)
         if not mentor:
@@ -686,18 +703,8 @@ class BookingCRUD:
         if session_date <= now:
             raise ValueError("Нельзя создать бронирование на прошедшее время")
 
-        conflicting_booking = db.scalar(
-            select(models.Booking).where(
-                and_(
-                    models.Booking.mentor_id == booking_data.mentor_id,
-                    models.Booking.session_date == session_date,
-                    models.Booking.status == "active",
-                )
-            )
-        )
-
-        if conflicting_booking:
-            raise ValueError("На это время уже есть бронирование")
+        BookingCRUD.check_interval(db, booking_data.mentor_id, session_date,
+                                   booking_data.duration_minutes)
 
         price = calculate_booking_price(
             mentor.price, booking_data.duration_minutes, booking_data.session_type
@@ -742,6 +749,11 @@ class BookingCRUD:
         booking = BookingCRUD.get_booking(db, booking_id)
         if not booking:
             return None
+
+        BookingCRUD.check_interval(
+            db, booking.mentor_id, updates.session_date or booking.session_date,
+            updates.duration_minutes or booking.duration_minutes, booking_id,
+        )
 
         if updates.session_date is not None:
             booking.session_date = updates.session_date

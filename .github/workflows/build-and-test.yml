@@ -6,7 +6,7 @@ on:
     paths:
       - 'backend/**'
       - 'frontend/**'
-      - 'docker-compose.yml'
+      - 'docker-compose.yaml'
       - 'requirements.txt'
       - '.env.example'
       - '.github/workflows/build-and-test.yml'
@@ -16,7 +16,7 @@ on:
       - 'backend/**'
       - 'frontend/**'
       - 'requirements.txt'
-      - 'docker-compose.yml'
+      - 'docker-compose.yaml'
       - '.env.example'
       - '.github/workflows/build-and-test.yml'
 
@@ -150,7 +150,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Validate docker-compose.yml
+      - name: Validate docker-compose.yaml
         run: |
           docker compose --env-file .env.example config --quiet
 

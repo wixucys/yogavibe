@@ -126,13 +126,13 @@ services:
       start_period: 20s
 
   # Nginx Reverse Proxy
-  nginx:
+  app:
     image: nginx:1.28.0-alpine
     restart: unless-stopped
     networks:
       - yogavibe-network
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - nginx_cache:/var/cache/nginx
@@ -150,6 +150,20 @@ services:
       retries: 5
       start_period: 10s
 
+  tests:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles: [test]
+    environment:
+      SECRET_KEY: lab6-test-secret-not-for-production
+      TESTING: '1'
+      FILE_STORAGE_PROVIDER: local
+      DATABASE_URL: sqlite:////tmp/bootstrap.db
+    command: ["pytest", "test", "-v", "--cov=app", "--cov-report=term-missing", "--cov-fail-under=65"]
+    tmpfs:
+      - /tmp
+
 # Volumes for persistent data
 volumes:
   minio_data:
@@ -161,3 +175,4 @@ volumes:
 
   backend_uploads:
     driver: local
+

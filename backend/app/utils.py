@@ -50,3 +50,12 @@ def verify_token(token: str) -> Optional[Dict]:
         return None
     except jwt.InvalidTokenError:
         return None
+
+
+def utc_version(value):
+    """SQLite returns naive UTC; API clients send offset-aware ISO timestamps."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)

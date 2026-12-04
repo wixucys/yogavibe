@@ -1,5 +1,5 @@
 # Overlay for the main Compose file; enables S3 for the backend.
-# docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.minio.yml --profile s3 up -d --build --wait
+# docker compose --env-file .env.example -f docker-compose.yaml -f docker-compose.minio.yml --profile s3 up -d --build --wait
 services:
   backend:
     environment:

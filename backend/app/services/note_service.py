@@ -1,6 +1,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from ..utils import utc_version
 from .. import crud
 from .. import schemas
 
@@ -83,7 +84,7 @@ class NoteService:
             current_version = note.updated_at or note.created_at
             expected_version = updates.expected_updated_at
 
-            if current_version is not None and current_version != expected_version:
+            if current_version is not None and utc_version(current_version) != utc_version(expected_version):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail="Заметка была изменена другим действием. Обновите данные и повторите.",

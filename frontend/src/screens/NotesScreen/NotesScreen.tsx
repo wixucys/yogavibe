@@ -167,7 +167,6 @@ const NotesScreen = () => {
 
   const handleAddNote = async (): Promise<void> => {
     const trimmedText = newNote.trim();
-    if (trimmedText === '') return;
 
     const success = await addNote(trimmedText);
 
@@ -304,7 +303,6 @@ const NotesScreen = () => {
                 onClick={() => {
                   void handleAddNote();
                 }}
-                disabled={newNote.trim() === ''}
                 className="add-note-btn"
                 aria-label="Добавить заметку"
                 type="button"

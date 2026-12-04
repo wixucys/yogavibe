@@ -23,7 +23,7 @@ on:
 jobs:
   backend-tests:
     name: Backend Tests (Python)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     
     steps:
       - name: Checkout code
@@ -70,7 +70,7 @@ jobs:
 
   frontend-tests:
     name: Frontend Tests (React)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     strategy:
       matrix:
@@ -114,7 +114,7 @@ jobs:
 
   docker-build:
     name: Build Docker Images
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [ backend-tests, frontend-tests ]
 
     steps:
@@ -144,7 +144,7 @@ jobs:
 
   validate-compose:
     name: Validate docker-compose
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     
     steps:
       - name: Checkout code
@@ -156,7 +156,7 @@ jobs:
 
   lint-docker:
     name: Lint Docker files
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     
     steps:
       - name: Checkout code
@@ -176,7 +176,7 @@ jobs:
 
   # security-scan:
   #   name: Security Scan
-  #   runs-on: ubuntu-latest
+  #   runs-on: ubuntu-22.04
     
   #   steps:
   #     - name: Checkout code
@@ -198,7 +198,7 @@ jobs:
 
   notify-status:
     name: Notify Build Status
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [ backend-tests, frontend-tests, docker-build, validate-compose, lint-docker ]
     if: always()
     

@@ -14,7 +14,7 @@ permissions:
 jobs:
   contract:
     name: Note API contract and lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 10
     defaults:
       run:

@@ -19,13 +19,15 @@ from .services.file_service import FileService
 from .services.weather_service import WeatherService
 
 router = APIRouter(prefix="/api/v1")
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db),
 ) -> schemas.UserResponse:
+    if credentials is None:
+        raise HTTPException(401, "Требуется авторизация", headers={"WWW-Authenticate": "Bearer"})
     token = credentials.credentials
     payload = verify_token(token)
 

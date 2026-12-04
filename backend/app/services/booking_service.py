@@ -1,12 +1,11 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, select
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from ..utils import utc_version
 from .. import crud
-from .. import models_db as models
 from .. import schemas
 
 
@@ -103,10 +102,10 @@ class BookingService:
                 detail="Нельзя отменить чужое бронирование",
             )
 
-        if booking.status == "cancelled":
+        if booking.status != "active":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Бронирование уже отменено",
+                detail="Отменить можно только активное бронирование",
             )
 
         updated_booking = crud.booking_crud.update_booking_status(db, booking_id, "cancelled")
@@ -146,7 +145,7 @@ class BookingService:
 
         if updates.expected_updated_at is not None:
             current_version = booking.updated_at or booking.created_at
-            if current_version is not None and current_version != updates.expected_updated_at:
+            if current_version is not None and utc_version(current_version) != utc_version(updates.expected_updated_at):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail="Бронирование было изменено другим действием. Обновите данные и повторите.",
@@ -161,23 +160,6 @@ class BookingService:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Дата и время сессии должны быть в будущем",
-                )
-
-            conflicting_booking = db.scalar(
-                select(models.Booking).where(
-                    and_(
-                        models.Booking.id != booking_id,
-                        models.Booking.mentor_id == booking.mentor_id,
-                        models.Booking.session_date == session_date,
-                        models.Booking.status == "active",
-                    )
-                )
-            )
-
-            if conflicting_booking:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="На это время уже есть бронирование",
                 )
 
             updates.session_date = session_date

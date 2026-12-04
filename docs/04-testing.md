@@ -64,3 +64,56 @@ Dockerfile устанавливает зависимости из requirements.t
 Корректный ввод «  Практика  » вызывает сохранение «Практика» и показывает результат.
 Это проверка компонента с подменённым API; контракт реального сервера проверяется
 набором backend/test/test_interface_contract.py. Ручная приёмка в браузере отдельно.
+
+## ЛР6 — приёмка выпуска
+
+Все команды выполняются из корня: `docker compose run --build --rm -T tests`.
+Набор использует отдельные SQLite и временные файлы. Таблица перечисляет
+автоматические проверки API; она не заменяет полную браузерную матрицу NFR-1.
+
+| FR / US | Исходное состояние и действие | Ожидаемый результат | Проверка |
+| --- | --- | --- | --- |
+| FR-1 / US-1 | Новый логин/email; регистрация, вход, refresh, выход | Профиль user; отозванный refresh даёт 401 | test_e2e_auth_login_logout_and_session_recovery |
+| FR-2 / US-2 | Четыре ментора с разными городами/стилями; фильтрация | Только совпадающие карточки и корректная пагинация | test_e2e_filters_sorting_and_pagination |
+| FR-3 / US-3 | Выбрать существующего ментора и ID 999999 | Правильная цена; неизвестный ID — 404 | test_profile_and_mentor_card |
+| FR-4 / US-4 | 90 минут по ставке 1500 | Цена 2250 и сохранённая запись | test_api_persists_price_calculated_by_server |
+| FR-4 / US-4 | Частичное пересечение, вложенный интервал, равное начало | 409; соседние интервалы разрешены | test_booking_overlap (6 случаев) |
+| FR-4 / US-4 | Две отдельные сессии SQLite одновременно создают одну запись | 200 и 409, в БД одна запись | test_concurrent_requests_keep_one_booking |
+| FR-4 / US-4 | completed → отмена | 400, статус completed сохранён | test_completed_booking_cannot_be_cancelled |
+| FR-5 / US-5 | Создать, прочесть, обновить и удалить заметку | Новый текст сохранён; удаление успешно | test_e2e_role_based_crud_operations |
+| FR-5 / US-5 | Два редактора; второй сохраняет старую версию | 409, текст первого сохранён; чужой доступ 403 | test_note_stale_editor_and_foreign_access |
+| FR-5 / US-5 | Пустой текст / границы 1–1000 | 422 для ошибки, 200 для допустимого текста | test_interface_contract.py |
+| FR-6 / US-6 | Изменить четыре поля профиля и попытаться передать role | Новые поля сохранены, роль user | test_profile_and_mentor_card |
+| FR-8 / US-8 | Ментор меняет описание и завершает своё занятие | Каталог обновлён, занятие completed | test_e2e_role_based_crud_operations; test_mentor_completion_and_user_cancellation |
+| FR-9 / US-9 | Деактивация user и попытка понизить последнего admin | User неактивен, последний admin защищён | test_admin_guards_and_summary |
+| FR-10 / US-10 | Создать профиль ментора; запросить сводку из двух User | Профиль создан; total_users=2, active_users=1, admins_count=1 | test_e2e_role_based_crud_operations; test_admin_guards_and_summary |
+
+Файлы находятся в backend/test; проверки test_profile_and_mentor_card и остальные
+новые ролевые сценарии — в test_release_acceptance.py.
+
+### Наблюдения 04.12.2026
+
+- До дополнительных приёмочных тестов: 45 passed, покрытие 71.43%.
+- Новый тест реального API обнаружил ложный 409 при первом редактировании заметки:
+  SQLite возвращал naive UTC, клиент — дату с +03:00. Сравнение нормализовано в UTC.
+- Frontend: 31 passed (9 наборов), включая три проверки CR-1.
+- В браузере localhost: зарегистрирован lab6_demo, пустая заметка показала
+  ожидаемую ошибку; «Практика хатха-йоги 30 минут» сохранилась после reload.
+- Контейнеры backend/frontend/app healthy, GET /api/health вернул status=ok.
+- Полная матрица Chrome/Firefox и восстановление обоих томов по NFR-4 ещё
+  не измерены; эти ограничения не помечаются выполненными по результатам API-тестов.
+
+Повторная проверка текущих исходников: **49 passed, покрытие 76.02%**.
+Команда при недоступном Docker Hub: `docker run --rm -e SECRET_KEY=lab6-test
+-v "$PWD/backend:/app" yogavibe-ts-tests pytest test -q --cov=app --cov-fail-under=65`
+(одной строкой). Использован ранее собранный образ зависимостей, исходники
+подключены из рабочего дерева. Это не подменяет чистую сборку выпуска.
+Повторная сборка через Compose получила EOF/401 от Docker Hub; итоговая
+проверка чистого коммита и тег lab-6 до её успеха не заявляются.
+
+Дополнение: **50 passed, покрытие 76.14%** после проверки
+`test_extension_conflict_preserves_booking_and_cancel_frees_slot`: увеличение
+длительности до пересечения возвращает 409 и сохраняет старые 60 минут;
+отмена освобождает интервал для новой записи. Подготовка demo_user/demo_mentor/
+demo_admin через seed_demo.py успешна; scripts/smoke.py прошёл все 3 шага
+на запущенном Compose-стенде. Локальные lint и production build успешны.

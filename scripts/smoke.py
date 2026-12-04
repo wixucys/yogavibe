@@ -1,6 +1,6 @@
 """Three-step smoke check against a running stack (stdlib only).
 
-Run inside backend: python /tmp/smoke.py http://nginx
+Run inside backend: python /tmp/smoke.py http://app
 Creates one uniquely named test user; creates and removes its test note.
 """
 import json

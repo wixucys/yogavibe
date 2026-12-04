@@ -50,12 +50,12 @@ def test_refresh_with_invalid_token_returns_401_and_error_payload(client):
     assert data["path"] == "/api/v1/auth/refresh"
 
 
-def test_protected_endpoint_without_token_returns_403(client):
+def test_protected_endpoint_without_token_returns_401(client):
     response = client.get("/api/v1/users/me")
 
-    assert response.status_code == 403
+    assert response.status_code == 401
     data = response.json()
-    assert data["status"] == 403
+    assert data["status"] == 401
     assert data["path"] == "/api/v1/users/me"
 
 

@@ -348,10 +348,6 @@ class BookingService {
 
   private static getErrorMessage(error: unknown, fallbackMessage: string): string {
     if (error instanceof ApiError) {
-      if (error.status === 409) {
-        return 'Запись была изменена. Обновите данные и повторите действие';
-      }
-
       if (
         error.body &&
         typeof error.body === 'object' &&

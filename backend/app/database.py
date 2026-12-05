@@ -69,9 +69,8 @@ def check_database_initialized() -> bool:
 
 
 def initialize_database():
-    if not check_database_initialized():
-        logger.info("Инициализация базы данных...")
-        Base.metadata.create_all(bind=engine)
-        logger.info("База данных инициализирована")
-        return True
-    return False
+    from .migrations import migrate
+    existed = check_database_initialized()
+    migrate(engine)
+    logger.info("Схема базы данных обновлена")
+    return not existed

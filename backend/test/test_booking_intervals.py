@@ -85,3 +85,63 @@ def test_extension_conflict_preserves_booking_and_cancel_frees_slot(client, auth
     assert client.get(path, headers=headers).json()['duration_minutes'] == 60
     assert client.put(path + '/cancel', headers=headers).json()['status'] == 'cancelled'
     assert create(0).status_code == 200
+
+
+def test_cancel_owner_foreign_repeat_and_history(client, auth_headers_factory, mentor_factory):
+    _, owner = auth_headers_factory()
+    _, other = auth_headers_factory()
+    _, mentor = mentor_factory()
+    created = client.post('/api/v1/bookings', headers=owner, json={
+        'mentor_id': mentor.id, 'session_date': (datetime.now(timezone.utc) + timedelta(days=9)).isoformat(),
+        'duration_minutes': 60,
+    })
+    path = f"/api/v1/bookings/{created.json()['id']}"
+    assert client.put(path + '/cancel', headers=other).status_code == 403
+    assert client.get(path, headers=owner).json()['status'] == 'active'
+    assert client.put(path + '/cancel', headers=owner).status_code == 200
+    assert client.put(path + '/cancel', headers=owner).status_code == 400
+    assert client.get(path, headers=owner).json()['status'] == 'cancelled'
+
+
+def test_move_conflict_and_different_mentors(client, auth_headers_factory, mentor_factory):
+    _, headers = auth_headers_factory()
+    _, mentor = mentor_factory()
+    _, other_mentor = mentor_factory()
+    start = datetime.now(timezone.utc) + timedelta(days=10)
+    def create(mentor_id, offset):
+        result = client.post('/api/v1/bookings', headers=headers, json={
+            'mentor_id': mentor_id, 'session_date': (start + timedelta(minutes=offset)).isoformat(),
+            'duration_minutes': 60,
+        })
+        assert result.status_code == 200
+        return result.json()
+    first = create(mentor.id, 0)
+    second = create(mentor.id, 120)
+    create(other_mentor.id, 0)
+    path = f"/api/v1/bookings/{second['id']}"
+    assert client.put(path, headers=headers, json={'session_date': (start+timedelta(minutes=30)).isoformat()}).status_code == 409
+    assert client.get(path, headers=headers).json()['session_date'] == second['session_date']
+    assert client.put(f"/api/v1/bookings/{first['id']}", headers=headers, json={'notes': 'unchanged interval'}).status_code == 200
+
+
+def test_concurrent_http_requests(client, auth_headers_factory, mentor_factory, db_session, test_engine):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from app.database import configure_sqlite_transactions
+    from sqlalchemy import select, func
+    _, headers = auth_headers_factory()
+    _, mentor = mentor_factory()
+    payload = {'mentor_id': mentor.id,
+               'session_date': (datetime.now(timezone.utc)+timedelta(days=11)).isoformat(),
+               'duration_minutes': 90}
+    db_session.close()
+    test_engine.dispose()
+    configure_sqlite_transactions(test_engine)
+    gate = Barrier(2)
+    def book(_):
+        gate.wait(timeout=5)
+        return client.post('/api/v1/bookings', headers=headers, json=payload).status_code
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(book, range(2))) == [200, 409]
+    with test_engine.connect() as conn:
+        assert conn.scalar(select(func.count()).select_from(models_db.Booking)) == 1

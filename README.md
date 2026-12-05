@@ -267,3 +267,10 @@ docker run --rm yogavibe-frontend-test npm run lint
 - [История изменений](CHANGELOG.md)
 - [Требования](docs/01-requirements.md), [валидация](docs/02-validation.md), [архитектура](docs/03-architecture.md), [тестирование](docs/04-testing.md), [выпуск](docs/05-deployment.md) — заготовки будущих работ
 - [HTTP smoke-скрипт](scripts/smoke.py)
+
+## Исправления открытых issues
+
+Issue #2: [миграции и план отката](docs/adr/001-sqlite-migrations.md).
+Issue #4: [резервное копирование SQLite и local/MinIO](docs/05-deployment.md).
+Issues #3 и #9: дополнена матрица API-проверок пересечений, конкурентных запросов
+и отмены бронирований. [Фактические результаты](docs/04-testing.md#закрытие-issues-2-3-4-и-9--05122026).

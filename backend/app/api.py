@@ -213,7 +213,7 @@ def build_file_list_query(
 
 
 @router.post("/setup/bootstrap-admin", response_model=schemas.AuthResponse)
-async def bootstrap_admin(
+def bootstrap_admin(
     request: schemas.BootstrapAdminCreate,
     x_setup_token: Optional[str] = Header(default=None, alias="X-Setup-Token"),
     db: Session = Depends(get_db),
@@ -222,7 +222,7 @@ async def bootstrap_admin(
 
 
 @router.post("/auth/register", response_model=schemas.AuthResponse)
-async def register(
+def register(
     request: schemas.UserCreate,
     db: Session = Depends(get_db),
 ):
@@ -230,7 +230,7 @@ async def register(
 
 
 @router.post("/auth/login", response_model=schemas.AuthResponse)
-async def login(
+def login(
     request: schemas.LoginRequest,
     db: Session = Depends(get_db),
 ):
@@ -238,7 +238,7 @@ async def login(
 
 
 @router.post("/auth/refresh", response_model=schemas.Token)
-async def refresh_tokens(
+def refresh_tokens(
     request: schemas.TokenRefreshRequest,
     db: Session = Depends(get_db),
 ):
@@ -246,7 +246,7 @@ async def refresh_tokens(
 
 
 @router.post("/auth/logout")
-async def logout(
+def logout(
     request: schemas.TokenRefreshRequest,
     db: Session = Depends(get_db),
 ):
@@ -255,14 +255,14 @@ async def logout(
 
 
 @router.get("/users/me", response_model=schemas.UserResponse)
-async def get_me(
+def get_me(
     current_user: schemas.UserResponse = Depends(require_roles("user", "mentor", "admin")),
 ):
     return current_user
 
 
 @router.put("/users/me", response_model=schemas.UserResponse)
-async def update_me(
+def update_me(
     user_update: schemas.UserUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("user", "mentor", "admin")),
     db: Session = Depends(get_db),
@@ -271,7 +271,7 @@ async def update_me(
 
 
 @router.get("/users/me/files", response_model=schemas.FileAttachmentListPage)
-async def get_my_user_files(
+def get_my_user_files(
     query: schemas.FileAttachmentListQuery = Depends(build_file_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("user", "mentor", "admin")),
     db: Session = Depends(get_db),
@@ -280,7 +280,7 @@ async def get_my_user_files(
 
 
 @router.post("/users/me/files", response_model=schemas.FileAttachmentResponse)
-async def upload_my_user_file(
+def upload_my_user_file(
     file_data: schemas.FileUploadRequest,
     current_user: schemas.UserResponse = Depends(require_roles("user", "mentor", "admin")),
     db: Session = Depends(get_db),
@@ -289,7 +289,7 @@ async def upload_my_user_file(
 
 
 @router.delete("/users/me/files/{file_id}")
-async def delete_my_user_file(
+def delete_my_user_file(
     file_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user", "mentor", "admin")),
     db: Session = Depends(get_db),
@@ -299,7 +299,7 @@ async def delete_my_user_file(
 
 
 @router.get("/files/{file_id}/download-url", response_model=schemas.FileAccessUrlResponse)
-async def get_file_download_url(
+def get_file_download_url(
     file_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user", "mentor", "admin")),
     db: Session = Depends(get_db),
@@ -308,7 +308,7 @@ async def get_file_download_url(
 
 
 @router.get("/files/{file_id}/download")
-async def download_file_by_signature(
+def download_file_by_signature(
     file_id: int,
     expires: int = Query(..., ge=1),
     signature: str = Query(..., min_length=16),
@@ -318,7 +318,7 @@ async def download_file_by_signature(
 
 
 @router.get("/mentors", response_model=schemas.MentorListPage)
-async def get_mentors(
+def get_mentors(
     query: schemas.MentorListQuery = Depends(build_mentor_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("user", "admin")),
     db: Session = Depends(get_db),
@@ -327,7 +327,7 @@ async def get_mentors(
 
 
 @router.get("/mentors/{mentor_id}", response_model=schemas.MentorResponse)
-async def get_mentor(
+def get_mentor(
     mentor_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user", "admin")),
     db: Session = Depends(get_db),
@@ -336,7 +336,7 @@ async def get_mentor(
 
 
 @router.get("/mentor/me", response_model=schemas.MentorResponse)
-async def get_my_mentor_profile(
+def get_my_mentor_profile(
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
 ):
@@ -344,7 +344,7 @@ async def get_my_mentor_profile(
 
 
 @router.put("/mentor/me", response_model=schemas.MentorResponse)
-async def update_my_mentor_profile(
+def update_my_mentor_profile(
     mentor_update: schemas.MentorSelfUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
@@ -353,7 +353,7 @@ async def update_my_mentor_profile(
 
 
 @router.get("/mentor/me/files", response_model=schemas.FileAttachmentListPage)
-async def get_my_mentor_files(
+def get_my_mentor_files(
     query: schemas.FileAttachmentListQuery = Depends(build_file_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
@@ -362,7 +362,7 @@ async def get_my_mentor_files(
 
 
 @router.post("/mentor/me/files", response_model=schemas.FileAttachmentResponse)
-async def upload_my_mentor_file(
+def upload_my_mentor_file(
     file_data: schemas.FileUploadRequest,
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
@@ -371,7 +371,7 @@ async def upload_my_mentor_file(
 
 
 @router.delete("/mentor/me/files/{file_id}")
-async def delete_my_mentor_file(
+def delete_my_mentor_file(
     file_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
@@ -381,7 +381,7 @@ async def delete_my_mentor_file(
 
 
 @router.get("/mentor/bookings", response_model=schemas.BookingListPage)
-async def get_my_mentor_bookings(
+def get_my_mentor_bookings(
     query: schemas.BookingListQuery = Depends(build_booking_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
@@ -390,7 +390,7 @@ async def get_my_mentor_bookings(
 
 
 @router.get("/notes", response_model=schemas.NoteListPage)
-async def get_notes(
+def get_notes(
     query: schemas.NoteListQuery = Depends(build_note_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -399,7 +399,7 @@ async def get_notes(
 
 
 @router.get("/notes/{note_id}", response_model=schemas.NoteResponse)
-async def get_note(
+def get_note(
     note_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -408,7 +408,7 @@ async def get_note(
 
 
 @router.post("/notes", response_model=schemas.NoteResponse)
-async def create_note(
+def create_note(
     note_data: schemas.NoteCreate,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -417,7 +417,7 @@ async def create_note(
 
 
 @router.put("/notes/{note_id}", response_model=schemas.NoteResponse)
-async def update_note(
+def update_note(
     note_id: int,
     note_data: schemas.NoteUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
@@ -427,7 +427,7 @@ async def update_note(
 
 
 @router.delete("/notes/{note_id}")
-async def delete_note(
+def delete_note(
     note_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -437,7 +437,7 @@ async def delete_note(
 
 
 @router.get("/bookings", response_model=schemas.BookingListPage)
-async def get_bookings(
+def get_bookings(
     query: schemas.BookingListQuery = Depends(build_booking_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -446,7 +446,7 @@ async def get_bookings(
 
 
 @router.get("/bookings/{booking_id}", response_model=schemas.BookingResponse)
-async def get_booking(
+def get_booking(
     booking_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -455,7 +455,7 @@ async def get_booking(
 
 
 @router.post("/bookings", response_model=schemas.BookingResponse)
-async def create_booking(
+def create_booking(
     booking_data: schemas.BookingCreate,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -464,7 +464,7 @@ async def create_booking(
 
 
 @router.put("/bookings/{booking_id}", response_model=schemas.BookingResponse)
-async def update_booking(
+def update_booking(
     booking_id: int,
     booking_data: schemas.BookingUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
@@ -474,7 +474,7 @@ async def update_booking(
 
 
 @router.put("/bookings/{booking_id}/cancel", response_model=schemas.BookingResponse)
-async def cancel_booking(
+def cancel_booking(
     booking_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -483,7 +483,7 @@ async def cancel_booking(
 
 
 @router.delete("/bookings/{booking_id}")
-async def delete_booking(
+def delete_booking(
     booking_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("user")),
     db: Session = Depends(get_db),
@@ -493,7 +493,7 @@ async def delete_booking(
 
 
 @router.put("/mentor/bookings/{booking_id}/complete", response_model=schemas.BookingResponse)
-async def complete_booking_by_mentor(
+def complete_booking_by_mentor(
     booking_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("mentor")),
     db: Session = Depends(get_db),
@@ -502,7 +502,7 @@ async def complete_booking_by_mentor(
 
 
 @router.get("/admin/dashboard", response_model=schemas.AdminDashboardResponse)
-async def get_admin_dashboard(
+def get_admin_dashboard(
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
@@ -510,7 +510,7 @@ async def get_admin_dashboard(
 
 
 @router.get("/admin/users", response_model=schemas.UserListPage)
-async def get_all_users(
+def get_all_users(
     query: schemas.UserListQuery = Depends(build_user_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
@@ -519,7 +519,7 @@ async def get_all_users(
 
 
 @router.put("/admin/users/{user_id}", response_model=schemas.UserResponse)
-async def admin_update_user(
+def admin_update_user(
     user_id: int,
     user_update: schemas.UserAdminUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
@@ -529,7 +529,7 @@ async def admin_update_user(
 
 
 @router.delete("/admin/users/{user_id}")
-async def admin_delete_user(
+def admin_delete_user(
     user_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
@@ -539,7 +539,7 @@ async def admin_delete_user(
 
 
 @router.put("/admin/users/{user_id}/role", response_model=schemas.UserResponse)
-async def admin_change_user_role(
+def admin_change_user_role(
     user_id: int,
     role_data: schemas.UserRoleUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
@@ -549,7 +549,7 @@ async def admin_change_user_role(
 
 
 @router.get("/admin/mentors", response_model=schemas.MentorListPage)
-async def get_all_mentors_for_admin(
+def get_all_mentors_for_admin(
     query: schemas.MentorListQuery = Depends(build_mentor_list_query),
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
@@ -558,7 +558,7 @@ async def get_all_mentors_for_admin(
 
 
 @router.post("/admin/mentors", response_model=schemas.MentorResponse)
-async def create_mentor(
+def create_mentor(
     mentor_data: schemas.MentorCreate,
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
@@ -567,7 +567,7 @@ async def create_mentor(
 
 
 @router.put("/admin/mentors/{mentor_id}", response_model=schemas.MentorResponse)
-async def update_mentor(
+def update_mentor(
     mentor_id: int,
     mentor_update: schemas.MentorAdminUpdate,
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
@@ -577,7 +577,7 @@ async def update_mentor(
 
 
 @router.delete("/admin/mentors/{mentor_id}")
-async def delete_mentor(
+def delete_mentor(
     mentor_id: int,
     current_user: schemas.UserResponse = Depends(require_roles("admin")),
     db: Session = Depends(get_db),

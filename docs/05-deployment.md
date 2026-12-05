@@ -49,3 +49,73 @@ docker compose exec -T backend python - < scripts/seed_demo.py
 `git switch --detach <SHA>`, затем обе команды запуска. Тег lab-6 ставится
 только после успешной проверки итогового коммита. SHA, CI и фактические результаты
 фиксируются в PR; до этого версия является кандидатом выпуска.
+
+## Согласованная резервная копия и восстановление — issue #4
+
+Скрипт `scripts/backup.sh` запускается из корня проекта и использует Docker,
+Compose и bash; Python установлен внутри образа backend. В копию входят
+backend_data, backend_uploads и, для s3, весь minio_data. Не использовать эту
+процедуру для внешнего S3: она рассчитана на локальный MinIO с одним узлом.
+Все процессы, которые пишут в эти тома, должны принадлежать этому Compose-проекту.
+
+### Копирование
+
+```bash
+bash scripts/backup.sh backup /absolute/path/backup-2026-12-05 local
+```
+
+Для MinIO задать те же Compose-файлы, что использовались при запуске:
+
+```bash
+export COMPOSE_FILE=docker-compose.yaml:docker-compose.minio.yml
+export COMPOSE_PROJECT_NAME=yogavibe
+bash scripts/backup.sh backup /absolute/path/backup-s3-2026-12-05 s3
+```
+
+Скрипт останавливает все сервисы проекта, читает тома в режиме read-only,
+создаёт volumes.tar и manifest.json с SHA-256, затем запускает ранее работавшие
+сервисы, в том числе при ошибке копирования. Это резервная копия с простоем,
+а не online snapshot. Использовать новый каталог для каждого снимка.
+Архив содержит пользовательские данные и хеши паролей; каталог создаётся
+с закрытыми правами. Хранить копию на отдельном защищённом носителе.
+Файл .env в архив не включается: сохранить его отдельно защищённым способом.
+Для восстановления нужны прежние SECRET_KEY и учётные данные MinIO.
+
+### Восстановление
+
+Создать отдельный проект, использовать тот же коммит и те же версии MinIO.
+Не запускать сервисы до восстановления. В shell сохранить прежние настройки,
+изменить только имя Compose-проекта. Освободить порты исходного стенда или
+назначить новые через отдельный overlay.
+
+```bash
+export COMPOSE_PROJECT_NAME=yogavibe-restored
+docker compose create backend
+bash scripts/backup.sh restore /absolute/path/backup-2026-12-05 local
+docker compose up -d --wait app
+```
+
+Для s3 оставить COMPOSE_FILE с MinIO-overlay; заменить local на s3 и использовать
+`docker compose --profile s3 create backend`, затем `up -d --wait app`.
+Восстановление отказывается работать с запущенным проектом или непустыми томами;
+существующие данные не перезаписываются. Проверяются SHA-256 архива и безопасные
+пути; ссылки и специальные файлы не извлекаются. При сбое создать новый пустой
+проект и повторить восстановление, исходная копия остаётся доступной.
+
+### Проверка сохранности
+
+Только на отдельном учебном стенде подготовить seed_demo.py, затем:
+
+```bash
+docker compose exec -T backend python - prepare < scripts/recovery_probe.py > expected.json
+```
+
+После восстановления выполнить:
+
+```bash
+docker compose exec -T backend python - verify "$(cat expected.json)" < scripts/recovery_probe.py
+```
+
+Проверяются вход с исходным паролем, ID и город пользователя, ID/статус/цена
+бронирования, текст заметки, доступ к вложению и SHA-256 его содержимого.
+expected.json содержит контрольные ID и хеш файла, не JWT.

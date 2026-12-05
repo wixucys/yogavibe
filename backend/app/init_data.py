@@ -1,6 +1,6 @@
 import logging
 
-from .database import Base, engine
+from .migrations import migrate
 
 
 logger = logging.getLogger(__name__)
@@ -9,7 +9,7 @@ logging.basicConfig(level=logging.INFO)
 
 def create_tables_if_not_exist() -> bool:
     logger.info("Проверка и создание таблиц...")
-    Base.metadata.create_all(bind=engine)
+    migrate()
     return True
 
 
